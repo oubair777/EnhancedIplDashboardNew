@@ -1,0 +1,12 @@
+/* Write your CSS here */
+.latest-match-container {
+  display: flex;
+  color: white;
+  justify-content: space-around;
+  background-color: #1e293b;
+  padding: 10px;
+  margin: 10px;
+}
+.image {
+  margin-top: 20px;
+}
