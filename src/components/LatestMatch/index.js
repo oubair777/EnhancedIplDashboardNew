@@ -1,8 +1,12 @@
-// Write your code here
 import './index.css'
 
 const LatestMatch = props => {
-  const {latestMatchDetails} = props
+  const {latestMatchData} = props
+
+  if (!latestMatchData) {
+    return null
+  }
+
   const {
     competingTeam,
     competingTeamLogo,
@@ -13,7 +17,7 @@ const LatestMatch = props => {
     secondInnings,
     manOfTheMatch,
     umpires,
-  } = latestMatchDetails
+  } = latestMatchData
 
   return (
     <div className="latest-match-container">

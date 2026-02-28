@@ -1,21 +1,26 @@
-// Write your code here
 import {Component} from 'react'
 import Loader from 'react-loader-spinner'
-import 'react-loader-spinner/dist/loader/css/react-spinner-loader.css'
+import {Link} from 'react-router-dom'
 
 import LatestMatch from '../LatestMatch'
 import MatchCard from '../MatchCard'
+import PieChart from '../PieChart'
 
 import './index.css'
 
+const teamMatchesApiUrl = 'https://apis.ccbp.in/ipl/'
+
 class TeamMatches extends Component {
   state = {
-    teamMatchList: {},
     isLoading: true,
+    teamMatchesData: {
+      latestMatch: {},
+      recentMatches: [],
+    },
   }
 
   componentDidMount() {
-    this.getData()
+    this.getTeamMatches()
   }
 
   getFormattedData = data => ({
@@ -24,57 +29,107 @@ class TeamMatches extends Component {
     manOfTheMatch: data.man_of_the_match,
     id: data.id,
     date: data.date,
-    competingTeamLogo: data.competing_team_logo,
     venue: data.venue,
     competingTeam: data.competing_team,
+    competingTeamLogo: data.competing_team_logo,
     firstInnings: data.first_innings,
     secondInnings: data.second_innings,
     matchStatus: data.match_status,
   })
-  getData = async () => {
+
+  getTeamMatches = async () => {
     const {match} = this.props
     const {params} = match
     const {id} = params
-    const response = await fetch(`https://apis.ccbp.in/ipl/${id}`)
-    const data = await response.json()
 
+    const response = await fetch(`${teamMatchesApiUrl}${id}`)
+    const fetchedData = await response.json()
     const formattedData = {
-      teamBannerUrl: data.team_banner_url,
-      latestMatchDetails: this.getFormattedData(data.latest_match_details),
-      recentMatches: data.recent_matches.map(each =>
-        this.getFormattedData(each),
+      teamBannerURL: fetchedData.team_banner_url,
+      latestMatch: this.getFormattedData(fetchedData.latest_match_details),
+      recentMatches: fetchedData.recent_matches.map(eachMatch =>
+        this.getFormattedData(eachMatch),
       ),
     }
 
-    this.setState({isLoading: false, teamMatchList: formattedData})
+    this.setState({teamMatchesData: formattedData, isLoading: false})
+  }
+  generatePieChartData = () => {
+    const {latestMatch, recentMatches} = this.state.teamMatchesData
+
+    let won = 0
+    let lost = 0
+    let drawn = 0
+
+    if (latestMatch.matchStatus === 'Won') {
+      won += 1
+    } else if (latestMatch.matchStatus === 'Lost') {
+      lost += 1
+    } else if (latestMatch.matchStatus === 'Drawn') {
+      drawn += 1
+    }
+
+    recentMatches.forEach(match => {
+      if (match.matchStatus === 'Won') {
+        won += 1
+      } else if (match.matchStatus === 'Lost') {
+        lost += 1
+      } else if (match.matchStatus === 'Drawn') {
+        drawn += 1
+      }
+    })
+
+    return [
+      {name: 'Won', value: won},
+      {name: 'Lost', value: lost},
+      {name: 'Drawn', value: drawn},
+    ]
   }
 
   renderRecentMatchesList = () => {
-    const {teamMatchList} = this.state
-    const {recentMatches} = teamMatchList
+    const {teamMatchesData} = this.state
+    const {recentMatches} = teamMatchesData
+
     return (
-      <ul className="match-card-container">
-        {recentMatches.map(each => (
-          <MatchCard each={each} key={each.id} />
+      <ul className="recent-matches-list mb-0">
+        {recentMatches.map(recentMatch => (
+          <MatchCard matchDetails={recentMatch} key={recentMatch.id} />
         ))}
       </ul>
     )
   }
+
   renderTeamMatches = () => {
-    const {teamMatchList} = this.state
-    const {teamBannerUrl, latestMatchDetails} = teamMatchList
+    const {teamMatchesData} = this.state
+    const {teamBannerURL, latestMatch} = teamMatchesData
+
     return (
-      <ul>
-        <img src={teamBannerUrl} alt="team banner" />
-        <LatestMatch latestMatchDetails={latestMatchDetails} />
+      <div className="responsive-container">
+        <img src={teamBannerURL} alt="team banner" className="team-banner" />
+        <LatestMatch latestMatchData={latestMatch} />
+        <h1 className="latest-match-heading mt-3">Team Statistics</h1>
+        <PieChart data={this.generatePieChartData()} />
         {this.renderRecentMatchesList()}
-      </ul>
+        <Link to="/">
+          <button type="button" className="btn btn-outline-info mb-2">
+            Back
+          </button>
+        </Link>
+      </div>
     )
   }
-  getClassName = () => {
+
+  renderLoader = () => (
+    <div testid="loader" className="loader-container">
+      <Loader type="Oval" color="#ffffff" height={50} />
+    </div>
+  )
+
+  getRouteClassName = () => {
     const {match} = this.props
     const {params} = match
     const {id} = params
+
     switch (id) {
       case 'RCB':
         return 'rcb'
@@ -96,22 +151,16 @@ class TeamMatches extends Component {
         return ''
     }
   }
-  renderLoader = () => (
-    <div testid="loader">
-      <Loader type="Oval" color="#ffffff" height={50} width={50} />
-    </div>
-  )
 
   render() {
     const {isLoading} = this.state
+    const className = `team-matches-container ${this.getRouteClassName()}`
 
-    if (isLoading) {
-      return this.renderLoader()
-    }
-
-    const className = `team-matches-container ${this.getClassName()}`
-
-    return <div className={className}>{this.renderTeamMatches()}</div>
+    return (
+      <div className={className}>
+        {isLoading ? this.renderLoader() : this.renderTeamMatches()}
+      </div>
+    )
   }
 }
 

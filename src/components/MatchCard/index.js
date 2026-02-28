@@ -1,9 +1,13 @@
-// Write your code here
 import './index.css'
 
 const MatchCard = props => {
-  const {each} = props
-  const {competingTeam, competingTeamLogo, result, matchStatus} = each
+  const {matchDetails} = props
+
+  if (!matchDetails) {
+    return null
+  }
+
+  const {competingTeam, competingTeamLogo, result, matchStatus} = matchDetails
 
   const matchStatusClass = matchStatus === 'Won' ? 'won' : 'lost'
 
@@ -16,7 +20,7 @@ const MatchCard = props => {
       />
       <p>{competingTeam}</p>
       <p>{result}</p>
-      <p className={`${matchStatusClass}`}>{matchStatus}</p>
+      <p className={matchStatusClass}>{matchStatus}</p>
     </li>
   )
 }
